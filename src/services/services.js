@@ -8,14 +8,41 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function isRetryable(error) {
+  const status = error && error.response && error.response.status;
+  if (!status) {
+    return true;
+  }
+  return status === 502 || status === 503 || status === 504 || status >= 500;
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function postWithRetry(url, data, config, attemptsLeft) {
+  return axios.post(url, data, config).catch((error) => {
+    if (attemptsLeft > 1 && isRetryable(error)) {
+      return delay(5000).then(() =>
+        postWithRetry(url, data, config, attemptsLeft - 1)
+      );
+    }
+    throw error;
+  });
+}
+
 export function save_file(data) {
-  return axios
-    .post(`${API_URL}/save`, data, {
+  return postWithRetry(
+    `${API_URL}/save`,
+    data,
+    {
       params: {
         path: PROJECTS_PATH,
       },
-      timeout: 60000,
-    })
+      timeout: 90000,
+    },
+    3
+  )
     .then((response) => {
       notifySuccess(
         'Your application "' + data.name + '" is ' + response.data
@@ -37,19 +64,12 @@ export function save_file(data) {
 
 export function getApplicationList() {
   return axios
-    .get(`${API_URL}/getall`, { timeout: 60000 })
+    .get(`${API_URL}/getall`, { timeout: 20000 })
     .then((response) => {
       return isPlainObject(response.data) ? response.data : {};
     })
-    .catch(function (error) {
-      // Cold jar can 500 before the first save; treat as empty library.
-      const status = error && error.response && error.response.status;
-      if (status === 500 || status === 404) {
-        return {};
-      }
-      notifyError(
-        (error && error.message) || "Could not load application list"
-      );
+    .catch(function () {
+      // A sleeping host or an uninitialized jar should not block creating an app.
       return {};
     });
 }

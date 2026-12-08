@@ -4,6 +4,7 @@ import "./landing-page.css";
 import { getApplicationJson } from "../../services/services";
 import { getApplicationList } from "../../services/services";
 import { notifyInfo } from "../../components/toast/notify";
+import { API_URL } from "../../config";
 
 function initials(name) {
   const parts = String(name || "")
@@ -36,6 +37,8 @@ export default function LandingPage(props) {
   }, []);
 
   React.useEffect(() => {
+    // Wake a sleeping host before the user saves. Do not block the page on it.
+    fetch(API_URL + "/health").catch(function () {});
     refreshApps();
   }, [refreshApps]);
 
@@ -59,26 +62,28 @@ export default function LandingPage(props) {
     props.setAppName(event.target.value);
   };
 
-  const openApp = () => {
-    const name = String(props.appName || "").trim();
+  const openApp = (event) => {
+    if (event && event.preventDefault) {
+      event.preventDefault();
+    }
+    const field = document.getElementById("appname");
+    const name = String((field && field.value) || props.appName || "")
+      .trim()
+      .replace(/[\\/]/g, "");
     if (!name) {
       return;
     }
-    getApplicationList()
-      .then((data) => {
-        const names =
-          data && typeof data === "object" ? Object.keys(data) : [];
-        if (names.indexOf(name) !== -1) {
-          notifyInfo("This application already exists — opening it instead");
-          handleListItemClick(name);
-          return;
-        }
-        props.openApplication();
-      })
-      .catch(() => {
-        // Still open a blank app if the library call fails.
-        props.openApplication();
-      });
+    props.setAppName(name);
+    if (apps && Object.prototype.hasOwnProperty.call(apps, name)) {
+      notifyInfo("This application already exists — opening it instead");
+      handleListItemClick(name);
+      return;
+    }
+    if (typeof props.onCreateNew === "function") {
+      props.onCreateNew(name);
+      return;
+    }
+    props.openApplication();
   };
 
   const handleListItemClick = (appName) => {
@@ -147,12 +152,7 @@ export default function LandingPage(props) {
           <form
             className="animate-fade-up mt-9 w-full max-w-xl rounded-2xl border border-ink-200/80 bg-white/80 p-5 shadow-panel backdrop-blur sm:mt-10 sm:p-6"
             style={{ animationDelay: "100ms" }}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!props.startAppButton) {
-                openApp();
-              }
-            }}
+            onSubmit={openApp}
           >
             <div className="mb-4 flex items-baseline justify-between gap-3">
               <div>
@@ -182,7 +182,6 @@ export default function LandingPage(props) {
               <button
                 type="submit"
                 className="ab-btn-primary w-full sm:min-w-[11rem] sm:w-auto"
-                disabled={props.startAppButton}
               >
                 Create application
               </button>
@@ -195,7 +194,7 @@ export default function LandingPage(props) {
               </button>
             </div>
             <p className="mt-3 text-xs text-ink-500">
-              Press Enter to open. Existing names reopen the saved project.
+              Press Enter to open the editor right away. Existing names reopen the saved project.
             </p>
           </form>
         </div>

@@ -6,6 +6,7 @@ import ActionBar from "./container/action-bar/action-bar";
 import LandingPage from "./container/landing-page/landing-page";
 import "./App.css";
 import { PROJECTS_PATH, save_file } from "./services/services";
+import { notifyInfo } from "./components/toast/notify";
 
 export default class AppBuilder extends React.Component {
   constructor(props) {
@@ -220,6 +221,68 @@ export default class AppBuilder extends React.Component {
     this.setActionbarData(this.state.formdata);
   };
 
+  createNewApplication = (rawName) => {
+    const name = String(rawName || "")
+      .trim()
+      .replace(/[\\/]/g, "");
+    if (!name) {
+      return;
+    }
+    const formdata = {
+      id: "form_1",
+      type: "Form",
+      label: "Form",
+      colour: "White",
+      width: 800,
+      height: 500,
+    };
+    const form = {
+      name: name,
+      width: formdata.width,
+      height: formdata.height,
+      componentID: 0,
+      style: {
+        "background-color": formdata.colour,
+        margin: "10px",
+      },
+      components: [],
+    };
+    this.setState({
+      appName: name,
+      open: true,
+      saved: false,
+      openSideNav: true,
+      openActionBar: true,
+      appComponent: [],
+      componentID: 0,
+      jsonForm: form,
+      formdata: formdata,
+      ActionbarData: formdata,
+      componentBorder: null,
+    });
+    notifyInfo(
+      "Opening " +
+        name +
+        ". If the hosted API is waking up, Save may take a minute."
+    );
+    const html =
+      "<!DOCTYPE html><html><head><title>" +
+      name.replace(/</g, "") +
+      "</title></head><body><div style=\"background-color: White; min-height: 500px;\"></div></body></html>";
+    save_file({
+      name: name,
+      path: PROJECTS_PATH,
+      Pages: [
+        { type: "Json", content: form },
+        { type: "HTML", content: html },
+      ],
+    }).then((result) => {
+      if (result != null) {
+        this.setSaved(true);
+      }
+    });
+  };
+
   eventScriptCode = (code) => {
     if (!code) {
       return "";
@@ -416,6 +479,7 @@ export default class AppBuilder extends React.Component {
         setAppName={this.setAppName}
         setComponentID={this.setComponentID}
         openApplication={this.openApplication}
+        onCreateNew={this.createNewApplication}
         setAppComponent={this.setAppComponent}
         startAppButton={startAppButton}
         setFormdata={this.setFormdata}
