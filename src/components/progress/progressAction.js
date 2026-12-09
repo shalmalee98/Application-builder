@@ -9,7 +9,7 @@ import {
 
 export default function ProgressAction(props) {
   const handleChange = (type, event) => {
-    const clone = Object.assign(props.ActionbarData, {});
+    const clone = JSON.parse(JSON.stringify(props.ActionbarData));
     clone[type] = event.target.value;
     props.updateAppComponent(clone);
   };
@@ -57,7 +57,7 @@ export default function ProgressAction(props) {
               color="primary"
               checked={props.ActionbarData.showLabel !== false}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.showLabel = event.target.checked;
                 props.updateAppComponent(clone);
               }}

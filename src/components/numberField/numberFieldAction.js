@@ -3,7 +3,7 @@ import { TextField, ListItem, List } from "@material-ui/core";
 
 export default function NumberFieldAction(props) {
   const handleChange = (type, event) => {
-    const clone = Object.assign(props.ActionbarData, {});
+    const clone = JSON.parse(JSON.stringify(props.ActionbarData));
     clone[type] = event.target.value;
     props.updateAppComponent(clone);
   };

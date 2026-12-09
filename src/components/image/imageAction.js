@@ -48,7 +48,7 @@ export default function ImageAction(props) {
     setOpenDialog1(false);
   };
   const handleSubmit = () => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let arr1 = clone.script.filter((d) => d.event === eventtype);
 
     if (arr1.length === 0) {
@@ -68,7 +68,7 @@ export default function ImageAction(props) {
   };
 
   const handleChangeBorderColor = (color) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     clone.borderColour = color.hex;
 
     props.updateAppComponent(clone);
@@ -82,7 +82,7 @@ export default function ImageAction(props) {
   };
 
   const handleImageSelect = (event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.src;
 
     clone.image = newname;
@@ -90,7 +90,7 @@ export default function ImageAction(props) {
   };
 
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
 
     if (type === "alt") {

@@ -55,7 +55,7 @@ export default class ActionBar extends React.Component {
     };
 
     const handleChange = (type, event) => {
-      var clone = Object.assign(this.props.ActionbarData, {});
+      var clone = JSON.parse(JSON.stringify(this.props.ActionbarData));
       let newname = event.target.value;
       if (type === "x") {
         clone.Rndprops.x = newname;

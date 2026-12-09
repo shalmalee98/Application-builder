@@ -34,7 +34,7 @@ export default function DropdownAction(props) {
     setOpenDialog(false);
   };
   const handleSubmit = () => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let arr1 = clone.script.filter((d) => d.event === eventtype);
 
     if (arr1.length === 0) {
@@ -75,7 +75,7 @@ export default function DropdownAction(props) {
     props.updateAppComponent(props.ActionbarData.backgroundColour);
   };
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
 
     let newname = event.target.value;
     if (type === "number") {
@@ -119,7 +119,7 @@ export default function DropdownAction(props) {
   };
 
   const handleChangeName = (index, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
     clone.names[index] = newname;
     clone.dropdownID[index] = clone.id + "-" + newname;
