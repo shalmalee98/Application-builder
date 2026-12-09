@@ -16,6 +16,8 @@ import Link from "../../components/anchor_tag/anchor_tag";
 import Image from "../../components/image/image";
 import DropDown from "../../components/dropdown/dropdown";
 import { notifyError } from "../../components/toast/notify";
+import { runStructuredAction } from "../../editor/interactions";
+import EditorBar from "../editor-bar/editor-bar";
 import "./application.css";
 
 function eventScriptCode(code) {
@@ -64,11 +66,13 @@ export default function Application(props) {
   const [zoom, setZoom] = React.useState(1);
   const [snapToGrid, setSnapToGrid] = React.useState(true);
   const [showGrid, setShowGrid] = React.useState(true);
+  const [interact, setInteract] = React.useState(false);
 
   const updateReturnData = (oldData, updatedData) => {
-    let tmpcomp = Object.assign(oldData, {});
-    tmpcomp.Rndprops = Object.assign(tmpcomp.Rndprops, updatedData);
-    props.updateAppComponent(tmpcomp);
+    const next = Object.assign({}, oldData, {
+      Rndprops: Object.assign({}, oldData.Rndprops, updatedData),
+    });
+    props.updateAppComponent(next);
   };
 
   const ActionBarOpen = () => {
@@ -115,8 +119,12 @@ export default function Application(props) {
             style={{ width: "100%", height: "100%" }}
             onClick={(e) => {
               runComponentScripts(data, "click", e);
-              props.setComponentBorder(data.id);
-              props.onComponentSelect(data);
+              if (interact) {
+                runStructuredAction(data, { onNavigate: props.onNavigate });
+              } else {
+                props.setComponentBorder(data.id);
+                props.onComponentSelect(data);
+              }
               e.preventDefault();
               e.stopPropagation();
             }}
@@ -243,6 +251,20 @@ export default function Application(props) {
 
   return (
     <div className="form-container ab-canvas-shell" onClick={ActionBarOpen}>
+      <EditorBar
+        pages={props.pages}
+        activePageId={props.activePageId}
+        onSwitchPage={props.onSwitchPage}
+        onAddPage={props.onAddPage}
+        canUndo={props.canUndo}
+        canRedo={props.canRedo}
+        onUndo={props.onUndo}
+        onRedo={props.onRedo}
+        onCopy={props.onCopy}
+        onPaste={props.onPaste}
+        onSendBackward={props.onSendBackward}
+        onBringForward={props.onBringForward}
+      />
       <div className="ab-canvas-toolbar" onClick={(event) => event.stopPropagation()}>
         <span className="ab-canvas-toolbar-label">Canvas</span>
         <button
@@ -282,6 +304,14 @@ export default function Application(props) {
           onClick={() => setSnapToGrid((value) => !value)}
         >
           Snap
+        </button>
+        <button
+          type="button"
+          className={`ab-canvas-chip ${interact ? "is-active" : ""}`}
+          onClick={() => setInteract((value) => !value)}
+          title="Run page links and form submit while this is on"
+        >
+          Try actions
         </button>
       </div>
 
