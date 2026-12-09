@@ -44,7 +44,7 @@ export default function ButtonAction(props) {
     setOpenDialog(false);
   };
   const handleSubmit = () => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     const code = (currentCode || "")
       .split("\n")
       .filter((line) => line.trim() !== "//Add Code")
@@ -97,7 +97,7 @@ export default function ButtonAction(props) {
     props.updateAppComponent(props.ActionbarData.backgroundColour);
   };
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
 
     if (type === "label") {
@@ -110,6 +110,28 @@ export default function ButtonAction(props) {
       clone.fontSize = newname;
     } else if (type === "font") {
       clone.font = newname;
+    } else if (type === "actionType") {
+      if (newname === "navigate") {
+        const pages = props.pages || [];
+        clone.action = {
+          type: "navigate",
+          pageId: (pages[0] && pages[0].id) || "",
+        };
+      } else if (newname === "submit") {
+        clone.action = { type: "submit", url: "" };
+      } else {
+        clone.action = { type: "none" };
+      }
+    } else if (type === "actionPage") {
+      clone.action = Object.assign({}, clone.action, {
+        type: "navigate",
+        pageId: newname,
+      });
+    } else if (type === "actionUrl") {
+      clone.action = Object.assign({}, clone.action, {
+        type: "submit",
+        url: newname,
+      });
     } else if (type === "event") {
       let arr1 = clone.script.filter((d) => d.event === newname);
 
@@ -236,6 +258,60 @@ export default function ButtonAction(props) {
           }}
         ></TextField>
       </ListItem>
+      <ListItem>
+        <FormControl fullWidth>
+          <InputLabel id="button-action-label">On click</InputLabel>
+          <Select
+            labelId="button-action-label"
+            value={
+              (props.ActionbarData.action && props.ActionbarData.action.type) ||
+              "none"
+            }
+            onChange={(event) => {
+              handleChange("actionType", event);
+            }}
+          >
+            <MenuItem value="none">None</MenuItem>
+            <MenuItem value="navigate">Go to page</MenuItem>
+            <MenuItem value="submit">Submit form</MenuItem>
+          </Select>
+        </FormControl>
+      </ListItem>
+      {props.ActionbarData.action &&
+      props.ActionbarData.action.type === "navigate" ? (
+        <ListItem>
+          <FormControl fullWidth>
+            <InputLabel id="button-page-label">Page</InputLabel>
+            <Select
+              labelId="button-page-label"
+              value={props.ActionbarData.action.pageId || ""}
+              onChange={(event) => {
+                handleChange("actionPage", event);
+              }}
+            >
+              {(props.pages || []).map((page) => (
+                <MenuItem key={page.id} value={page.id}>
+                  {page.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </ListItem>
+      ) : null}
+      {props.ActionbarData.action &&
+      props.ActionbarData.action.type === "submit" ? (
+        <ListItem>
+          <TextField
+            fullWidth
+            label="Submit URL"
+            placeholder="Leave empty to show the values"
+            value={props.ActionbarData.action.url || ""}
+            onChange={(event) => {
+              handleChange("actionUrl", event);
+            }}
+          />
+        </ListItem>
+      ) : null}
       <ListItem>
         <Button fullWidth variant="outlined" onClick={handleClickOpen}>
           Add Event

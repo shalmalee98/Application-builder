@@ -169,6 +169,7 @@ export default class ActionBar extends React.Component {
         editor = (
           <ButtonAction
             handleComponentDelete={this.props.handleComponentDelete}
+            pages={this.props.pages}
             {...common}
           />
         );
