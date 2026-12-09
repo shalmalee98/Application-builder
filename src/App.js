@@ -6,7 +6,30 @@ import ActionBar from "./container/action-bar/action-bar";
 import LandingPage from "./container/landing-page/landing-page";
 import "./App.css";
 import { PROJECTS_PATH, save_file } from "./services/services";
-import { notifyInfo } from "./components/toast/notify";
+import { notifyError, notifyInfo } from "./components/toast/notify";
+import { previewAppUrl } from "./config";
+import {
+  withHistory,
+  undoState,
+  redoState,
+  switchPageState,
+  addPageState,
+  documentFromSaved,
+  moveZ,
+  syncPages,
+  emptyPages,
+  clone,
+} from "./editor/document";
+import { buildTemplate } from "./editor/templates";
+import { buildPreviewDocument, exportProjectZip } from "./editor/exportSite";
+import { previewActionScript } from "./editor/interactions";
+import {
+  guestWorkspace,
+  loadWorkspace,
+  saveWorkspace,
+  toStorageName,
+  workspaceFromSignIn,
+} from "./editor/workspace";
 
 export default class AppBuilder extends React.Component {
   constructor(props) {
@@ -30,6 +53,15 @@ export default class AppBuilder extends React.Component {
         width: 800,
         height: 500,
       },
+      pages: emptyPages(),
+      activePageId: "page_1",
+      past: [],
+      future: [],
+      clipboard: null,
+      historyKey: "",
+      historyAt: 0,
+      storageName: "",
+      workspace: loadWorkspace() || guestWorkspace(),
     };
 
     this.setJsonForm = this.setJsonForm.bind(this);
@@ -46,9 +78,152 @@ export default class AppBuilder extends React.Component {
 
     this.appContainer = createRef();
   }
+
+  componentDidMount() {
+    window.addEventListener("keydown", this.onKeyDown);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("keydown", this.onKeyDown);
+  }
+
+  onKeyDown = (event) => {
+    if (!this.state.open) {
+      return;
+    }
+    const meta = event.metaKey || event.ctrlKey;
+    if (!meta) {
+      return;
+    }
+    const target = event.target;
+    const typing =
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable);
+    const key = String(event.key || "").toLowerCase();
+    if (key === "z" && !event.shiftKey) {
+      event.preventDefault();
+      this.undo();
+    } else if ((key === "z" && event.shiftKey) || key === "y") {
+      event.preventDefault();
+      this.redo();
+    } else if (key === "c" && !typing) {
+      event.preventDefault();
+      this.copySelected();
+    } else if (key === "v" && !typing) {
+      event.preventDefault();
+      this.pasteClipboard();
+    }
+  };
+
+  applyHistory = (next) => {
+    if (!next) {
+      return null;
+    }
+    return Object.assign({}, next, {
+      ActionbarData: next.formdata || this.state.formdata,
+      openActionBar: true,
+    });
+  };
+
+  undo = () => {
+    this.setState((prev) => this.applyHistory(undoState(prev)));
+  };
+
+  redo = () => {
+    this.setState((prev) => this.applyHistory(redoState(prev)));
+  };
+
+  copySelected = () => {
+    const selected = (this.state.appComponent || []).find(
+      (component) => component.id === this.state.componentBorder
+    );
+    if (!selected) {
+      return;
+    }
+    this.setState({ clipboard: clone(selected) });
+    notifyInfo("Copied " + (selected.label || selected.type || "component"));
+  };
+
+  pasteClipboard = () => {
+    this.setState((prev) => {
+      if (!prev.clipboard) {
+        return null;
+      }
+      const nextId = (prev.componentID || 0) + 1;
+      const copy = clone(prev.clipboard);
+      copy.id = "comp_" + nextId;
+      copy.Rndprops = Object.assign({}, copy.Rndprops, {
+        x: Number((copy.Rndprops && copy.Rndprops.x) || 0) + 24,
+        y: Number((copy.Rndprops && copy.Rndprops.y) || 0) + 24,
+      });
+      if (Array.isArray(copy.script)) {
+        copy.script = copy.script.map((entry) =>
+          Object.assign({}, entry, { id: copy.id })
+        );
+      }
+      return withHistory(prev, {
+        componentID: nextId,
+        appComponent: (prev.appComponent || []).concat([copy]),
+        ActionbarData: copy,
+        componentBorder: copy.id,
+        openActionBar: true,
+      });
+    });
+  };
+
+  bringForward = () => {
+    this.setState((prev) => {
+      if (!prev.componentBorder) {
+        return null;
+      }
+      return withHistory(prev, {
+        appComponent: moveZ(prev.appComponent, prev.componentBorder, 1),
+      });
+    });
+  };
+
+  sendBackward = () => {
+    this.setState((prev) => {
+      if (!prev.componentBorder) {
+        return null;
+      }
+      return withHistory(prev, {
+        appComponent: moveZ(prev.appComponent, prev.componentBorder, -1),
+      });
+    });
+  };
+
+  switchPage = (pageId) => {
+    this.setState((prev) => switchPageState(prev, pageId) || null);
+  };
+
+  addPage = () => {
+    this.setState((prev) => addPageState(prev));
+  };
+
+  signInWorkspace = (name, accessKey) => {
+    const workspace = workspaceFromSignIn(name, accessKey);
+    if (!workspace) {
+      notifyError("Enter a name and an access key");
+      return;
+    }
+    saveWorkspace(workspace);
+    this.setState({ workspace: workspace });
+    notifyInfo("Workspace “" + workspace.name + "” is active in this browser");
+  };
+
+  continueAsGuest = () => {
+    const workspace = guestWorkspace();
+    saveWorkspace(workspace);
+    this.setState({ workspace: workspace });
+  };
+
   setFormdata(d) {
     this.setState({
       formdata: d,
+      saved: false,
     });
   }
   setSaved(d) {
@@ -108,76 +283,96 @@ export default class AppBuilder extends React.Component {
   }
 
   handleComponentDelete = (compID) => {
-    const tmpcomp = this.state.appComponent.filter(
-      (component) => component.id !== compID
-    );
-    this.setAppComponent(tmpcomp);
-    if (this.state.ActionbarData && this.state.ActionbarData.id === compID) {
-      this.setActionbarData({});
-      this.setOpenActionBar(false);
-      this.setComponentBorder(null);
-    }
+    this.setState((prev) => {
+      const tmpcomp = (prev.appComponent || []).filter(
+        (component) => component.id !== compID
+      );
+      const clearing =
+        prev.ActionbarData && prev.ActionbarData.id === compID;
+      return withHistory(prev, {
+        appComponent: tmpcomp,
+        ActionbarData: clearing ? prev.formdata : prev.ActionbarData,
+        componentBorder: clearing ? null : prev.componentBorder,
+        openActionBar: true,
+      });
+    });
   };
 
   duplicateComponent = (compID) => {
-    const source = this.state.appComponent.find(
-      (component) => component.id === compID
-    );
-    if (!source) {
-      return;
-    }
-    const nextId = this.state.componentID + 1;
-    const clone = JSON.parse(JSON.stringify(source));
-    clone.id = "comp_" + nextId;
-    if (clone.Rndprops) {
-      clone.Rndprops = Object.assign({}, clone.Rndprops, {
-        x: Number(clone.Rndprops.x || 0) + 24,
-        y: Number(clone.Rndprops.y || 0) + 24,
-      });
-    }
-    if (Array.isArray(clone.script)) {
-      clone.script = clone.script.map((entry) =>
-        Object.assign({}, entry, { id: clone.id })
+    this.setState((prev) => {
+      const source = (prev.appComponent || []).find(
+        (component) => component.id === compID
       );
-    }
-    this.setComponentID(nextId);
-    this.setAppComponent([...this.state.appComponent, clone]);
-    this.setActionbarData(clone);
-    this.setComponentBorder(clone.id);
-    this.setOpenActionBar(true);
+      if (!source) {
+        return null;
+      }
+      const nextId = (prev.componentID || 0) + 1;
+      const copy = clone(source);
+      copy.id = "comp_" + nextId;
+      if (copy.Rndprops) {
+        copy.Rndprops = Object.assign({}, copy.Rndprops, {
+          x: Number(copy.Rndprops.x || 0) + 24,
+          y: Number(copy.Rndprops.y || 0) + 24,
+        });
+      }
+      if (Array.isArray(copy.script)) {
+        copy.script = copy.script.map((entry) =>
+          Object.assign({}, entry, { id: copy.id })
+        );
+      }
+      return withHistory(prev, {
+        componentID: nextId,
+        appComponent: (prev.appComponent || []).concat([copy]),
+        ActionbarData: copy,
+        componentBorder: copy.id,
+        openActionBar: true,
+      });
+    });
   };
 
   addComponentToForm = (data) => {
-    const nextId = this.state.componentID + 1;
-    data.id = "comp_" + nextId;
-    this.setComponentID(nextId);
-    this.setAppComponent([...this.state.appComponent, data]);
-    this.setActionbarData(data);
-    this.setComponentBorder(data.id);
-    this.setOpenActionBar(true);
+    this.setState((prev) => {
+      const nextId = (prev.componentID || 0) + 1;
+      const component = Object.assign({}, data, { id: "comp_" + nextId });
+      return withHistory(prev, {
+        componentID: nextId,
+        appComponent: (prev.appComponent || []).concat([component]),
+        ActionbarData: component,
+        componentBorder: component.id,
+        openActionBar: true,
+      });
+    });
   };
 
   updateAppComponent = (data) => {
-    let tmpcomp = [...this.state.appComponent];
-    tmpcomp.map((comp, index) => {
-      if (data.id === comp.id) {
-        comp = Object.assign(comp, data);
+    this.setState((prev) => {
+      const list = (prev.appComponent || []).map((comp) => {
+        if (comp.id === data.id) {
+          return Object.assign({}, comp, data);
+        }
         return comp;
-      } else {
-        return comp;
-      }
+      });
+      const selected = list.find((comp) => comp.id === data.id) || data;
+      return withHistory(
+        prev,
+        {
+          appComponent: list,
+          ActionbarData: selected,
+        },
+        { coalesceKey: data.id }
+      );
     });
-    this.setAppComponent(tmpcomp);
   };
 
-  saveApp = () => {
-    const htmldata = this.getFormHTMLData(
-      this.state.formdata.width,
-      this.state.formdata.height
-    );
-    console.log(htmldata);
-    let form = {
+  projectPayload = () => {
+    const pages = syncPages(this.state);
+    const workspace = this.state.workspace || guestWorkspace();
+    const storageName =
+      this.state.storageName ||
+      toStorageName(workspace.namespace, this.state.appName);
+    const form = {
       name: this.state.appName,
+      storageName: storageName,
       width: this.state.formdata.width,
       height: this.state.formdata.height,
       componentID: this.state.componentID,
@@ -186,27 +381,66 @@ export default class AppBuilder extends React.Component {
         margin: "10px",
       },
       components: this.state.appComponent,
+      pages: pages,
+      activePageId: this.state.activePageId,
     };
-    this.setJsonForm(form);
-    const app = {
-      name: this.state.appName,
+    const html =
+      pages.length > 1
+        ? buildPreviewDocument(pages, this.state.formdata, this.state.activePageId)
+        : this.getFormHTMLData(
+            this.state.formdata.width,
+            this.state.formdata.height
+          );
+    return { pages: pages, storageName: storageName, form: form, html: html };
+  };
+
+  saveApp = () => {
+    const payload = this.projectPayload();
+    this.setState({
+      jsonForm: payload.form,
+      pages: payload.pages,
+      storageName: payload.storageName,
+    });
+    save_file({
+      name: payload.storageName,
       path: PROJECTS_PATH,
       Pages: [
-        {
-          type: "Json",
-          content: form,
-        },
-        {
-          type: "HTML",
-          content: htmldata,
-        },
+        { type: "Json", content: payload.form },
+        { type: "HTML", content: payload.html },
       ],
-    };
-    save_file(app).then((result) => {
+    }).then((result) => {
       if (result != null) {
         this.setSaved(true);
       }
     });
+  };
+
+  exportSite = () => {
+    const pages = syncPages(this.state);
+    exportProjectZip(this.state.appName, pages, this.state.formdata);
+    notifyInfo("Downloaded " + (this.state.appName || "application") + ".zip");
+  };
+
+  sharePreview = () => {
+    const storageName =
+      this.state.storageName ||
+      toStorageName(
+        (this.state.workspace || guestWorkspace()).namespace,
+        this.state.appName
+      );
+    const url = previewAppUrl(storageName);
+    if (!this.state.saved) {
+      notifyInfo("Save the project first, then copy the preview link. " + url);
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(
+        () => notifyInfo("Preview link copied"),
+        () => notifyInfo(url)
+      );
+      return;
+    }
+    notifyInfo(url);
   };
 
   onComponentSelect = (data) => {
@@ -221,56 +455,86 @@ export default class AppBuilder extends React.Component {
     this.setActionbarData(this.state.formdata);
   };
 
-  createNewApplication = (rawName) => {
+  openSavedApplication = (displayName, storageName, form) => {
+    const doc = documentFromSaved(form);
+    this.setState(
+      Object.assign(
+        {
+          appName: displayName,
+          storageName: storageName || displayName,
+          open: true,
+          saved: true,
+          openSideNav: true,
+          openActionBar: true,
+          jsonForm: form || {},
+          ActionbarData: doc.formdata,
+          componentBorder: null,
+          historyKey: "",
+          historyAt: 0,
+          clipboard: null,
+        },
+        doc
+      )
+    );
+  };
+
+  createNewApplication = (rawName, templateId) => {
     const name = String(rawName || "")
       .trim()
       .replace(/[\\/]/g, "");
     if (!name) {
       return;
     }
-    const formdata = {
-      id: "form_1",
-      type: "Form",
-      label: "Form",
-      colour: "White",
-      width: 800,
-      height: 500,
-    };
+    const built = buildTemplate(templateId || "blank");
+    const workspace = this.state.workspace || guestWorkspace();
+    const storageName = toStorageName(workspace.namespace, name);
     const form = {
       name: name,
-      width: formdata.width,
-      height: formdata.height,
-      componentID: 0,
+      storageName: storageName,
+      width: built.formdata.width,
+      height: built.formdata.height,
+      componentID: built.componentID,
       style: {
-        "background-color": formdata.colour,
+        "background-color": built.formdata.colour,
         margin: "10px",
       },
-      components: [],
+      components: built.appComponent,
+      pages: built.pages,
+      activePageId: built.activePageId,
     };
     this.setState({
       appName: name,
+      storageName: storageName,
       open: true,
       saved: false,
       openSideNav: true,
       openActionBar: true,
-      appComponent: [],
-      componentID: 0,
+      appComponent: built.appComponent,
+      componentID: built.componentID,
       jsonForm: form,
-      formdata: formdata,
-      ActionbarData: formdata,
+      formdata: built.formdata,
+      ActionbarData: built.formdata,
       componentBorder: null,
+      pages: built.pages,
+      activePageId: built.activePageId,
+      past: [],
+      future: [],
+      historyKey: "",
+      historyAt: 0,
+      clipboard: null,
     });
     notifyInfo(
       "Opening " +
         name +
         ". If the hosted API is waking up, Save may take a minute."
     );
-    const html =
-      "<!DOCTYPE html><html><head><title>" +
-      name.replace(/</g, "") +
-      "</title></head><body><div style=\"background-color: White; min-height: 500px;\"></div></body></html>";
+    const html = buildPreviewDocument(
+      built.pages,
+      built.formdata,
+      built.activePageId
+    );
     save_file({
-      name: name,
+      name: storageName,
       path: PROJECTS_PATH,
       Pages: [
         { type: "Json", content: form },
@@ -389,7 +653,8 @@ export default class AppBuilder extends React.Component {
                   <div style="background-color: ${this.state.formdata.colour}; height: 100%; width: 100%; position: absolute;">
                   ${formHtml}
                     </div> 
-                  <script> ${componentScript} </script>
+                  <script> ${componentScript}
+                  ${previewActionScript()} </script>
               </body> 
             </html>`;
   };
@@ -420,6 +685,7 @@ export default class AppBuilder extends React.Component {
           setActionbarData={this.setActionbarData}
           updateAppComponent={this.updateAppComponent}
           appComponent={this.state.appComponent}
+          pages={this.state.pages}
         />
       </div>
     );
@@ -443,6 +709,19 @@ export default class AppBuilder extends React.Component {
           setComponentBorder={this.setComponentBorder}
           formdata={this.state.formdata}
           setFormdata={this.setFormdata}
+          pages={this.state.pages}
+          activePageId={this.state.activePageId}
+          onSwitchPage={this.switchPage}
+          onAddPage={this.addPage}
+          canUndo={(this.state.past || []).length > 0}
+          canRedo={(this.state.future || []).length > 0}
+          onUndo={this.undo}
+          onRedo={this.redo}
+          onCopy={this.copySelected}
+          onPaste={this.pasteClipboard}
+          onSendBackward={this.sendBackward}
+          onBringForward={this.bringForward}
+          onNavigate={this.switchPage}
         />
       </div>
     );
@@ -461,6 +740,9 @@ export default class AppBuilder extends React.Component {
         startbuttons={startbuttons}
         saved={this.state.saved}
         setSaved={this.setSaved}
+        previewName={this.state.storageName || this.state.appName}
+        onExport={this.exportSite}
+        onShare={this.sharePreview}
         onBack={() => this.setOpen(false)}
       />
     );
@@ -484,6 +766,11 @@ export default class AppBuilder extends React.Component {
         startAppButton={startAppButton}
         setFormdata={this.setFormdata}
         appName={this.state.appName}
+        namespace={(this.state.workspace && this.state.workspace.namespace) || "guest"}
+        workspaceName={(this.state.workspace && this.state.workspace.name) || "Guest"}
+        onSignIn={this.signInWorkspace}
+        onGuest={this.continueAsGuest}
+        onOpenSaved={this.openSavedApplication}
       />
     );
   };

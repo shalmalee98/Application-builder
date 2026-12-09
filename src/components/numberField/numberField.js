@@ -41,6 +41,8 @@ export default function NumberField(props) {
     >
       <span>{props.data.fieldLabel || "Number"}</span>
       <input
+        id={(props.data.id || "number") + "_value"}
+        name={props.data.fieldLabel || props.data.id || "number"}
         type="number"
         defaultValue={props.data.value}
         min={props.data.min === "" ? undefined : props.data.min}

@@ -11,7 +11,7 @@ import {
 
 export default function DividerAction(props) {
   const handleChange = (type, event) => {
-    const clone = Object.assign(props.ActionbarData, {});
+    const clone = JSON.parse(JSON.stringify(props.ActionbarData));
     const value = event.target.value;
     if (type === "colour") clone.colour = value;
     else if (type === "thickness") clone.thickness = value;

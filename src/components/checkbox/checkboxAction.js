@@ -36,7 +36,7 @@ export default function checkboxAction(props) {
   const [optionNo, setOptionNo] = React.useState([]);
   const [currentCode, setCurrentCode] = React.useState("");
   const [eventtype, setEventtype] = React.useState("");
-  var clone = Object.assign(props.ActionbarData, {});
+  var clone = JSON.parse(JSON.stringify(props.ActionbarData));
   const returncode = (thiscode) => {
     var func = "";
     for (var k = 0; k < clone.number; k++) {
@@ -71,7 +71,7 @@ export default function checkboxAction(props) {
     setOpenDialog(false);
   };
   const handleSubmit = () => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
 
     let arr1 = clone.script.filter((d) => {
       if (d.event === eventtype && d.option.length === optionNo.length) {
@@ -173,7 +173,7 @@ export default function checkboxAction(props) {
   };
 
   const handleChangeName = (index, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
     clone.names[index] = newname;
     props.updateAppComponent(clone);

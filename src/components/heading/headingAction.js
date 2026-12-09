@@ -11,7 +11,7 @@ import {
 
 export default function HeadingAction(props) {
   const handleChange = (type, event) => {
-    const clone = Object.assign(props.ActionbarData, {});
+    const clone = JSON.parse(JSON.stringify(props.ActionbarData));
     const value = event.target.value;
     if (type === "text") clone.text = value;
     else if (type === "level") clone.level = value;

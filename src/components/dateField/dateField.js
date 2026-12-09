@@ -38,6 +38,8 @@ export default function DateField(props) {
     >
       <span>{props.data.fieldLabel || "Date"}</span>
       <input
+        id={(props.data.id || "date") + "_value"}
+        name={props.data.fieldLabel || props.data.id || "date"}
         type="date"
         defaultValue={props.data.value || ""}
         style={{

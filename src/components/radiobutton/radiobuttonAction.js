@@ -34,7 +34,7 @@ export default function RadiobuttonAction(props) {
     setOpenDialog(false);
   };
   const handleSubmit = () => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
 
     let arr1 = clone.script.filter(
       (d) => d.event === eventtype && d.option === optionNo
@@ -70,7 +70,7 @@ export default function RadiobuttonAction(props) {
     props.updateAppComponent(props.ActionbarData.textColour);
   };
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
 
     let newname = event.target.value;
     if (type === "number") {
@@ -120,7 +120,7 @@ export default function RadiobuttonAction(props) {
   };
 
   const handleChangeName = (index, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
     clone.names[index] = newname;
     console.log(clone.radiobuttonID);

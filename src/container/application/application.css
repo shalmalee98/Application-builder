@@ -70,6 +70,31 @@
   outline-offset: 2px;
 }
 
+.ab-canvas-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+.ab-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(196, 211, 217, 0.9);
+  background: rgba(255, 255, 255, 0.72);
+  padding: 0.4rem 0.75rem;
+}
+
+.ab-page-tabs,
+.ab-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 @keyframes ab-toolbar-in {
   from {
     opacity: 0;

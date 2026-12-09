@@ -23,7 +23,7 @@ export default function VideoAction(props) {
   const fileRef = React.useRef(null);
 
   const handleChange = (type, event) => {
-    const clone = Object.assign(props.ActionbarData, {});
+    const clone = JSON.parse(JSON.stringify(props.ActionbarData));
     clone[type] = event.target.value;
     props.updateAppComponent(clone);
   };
@@ -42,7 +42,7 @@ export default function VideoAction(props) {
     }
     try {
       const dataUrl = await readAsDataURL(file);
-      const clone = Object.assign(props.ActionbarData, {});
+      const clone = JSON.parse(JSON.stringify(props.ActionbarData));
       clone.src = dataUrl;
       clone.fileName = file.name;
       props.updateAppComponent(clone);
@@ -104,7 +104,7 @@ export default function VideoAction(props) {
               color="primary"
               checked={props.ActionbarData.controls !== false}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.controls = event.target.checked;
                 props.updateAppComponent(clone);
               }}
@@ -120,7 +120,7 @@ export default function VideoAction(props) {
               color="primary"
               checked={!!props.ActionbarData.autoplay}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.autoplay = event.target.checked;
                 props.updateAppComponent(clone);
               }}
@@ -136,7 +136,7 @@ export default function VideoAction(props) {
               color="primary"
               checked={props.ActionbarData.muted !== false}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.muted = event.target.checked;
                 props.updateAppComponent(clone);
               }}
@@ -152,7 +152,7 @@ export default function VideoAction(props) {
               color="primary"
               checked={!!props.ActionbarData.loop}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.loop = event.target.checked;
                 props.updateAppComponent(clone);
               }}

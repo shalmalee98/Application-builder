@@ -59,7 +59,7 @@ export default class LinkAction extends React.Component {
 
   render() {
     const handleChange = (type, event) => {
-      var clone = Object.assign(this.props.ActionbarData, {});
+      var clone = JSON.parse(JSON.stringify(this.props.ActionbarData));
       let newname = event.target.value;
       if (type === "linkname") {
         clone.linkname = newname;

@@ -85,7 +85,7 @@ export default function GeoChartAction(props) {
     }
   };
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
     if (type === "titlename") {
       clone.titlename = newname;

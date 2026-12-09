@@ -21,9 +21,20 @@ export function defaultprops() {
 }
 export default class Button extends React.Component {
   render() {
+    const action = this.props.data.action || {};
+    const actionAttrs = {};
+    if (action.type === "navigate") {
+      actionAttrs["data-ab-action"] = "navigate";
+      actionAttrs["data-ab-target"] = action.pageId || "";
+    } else if (action.type === "submit") {
+      actionAttrs["data-ab-action"] = "submit";
+      actionAttrs["data-ab-url"] = action.url || "";
+    }
     return (
       <button
+        type="button"
         id={this.props.data.id}
+        {...actionAttrs}
         style={{
           width: "100%",
           height: "100%",

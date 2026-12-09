@@ -13,13 +13,13 @@ export default function FormAction(props) {
     setOpenPalette(false);
   };
   const handleChangeBackgroundColor = (color) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     clone.colour = color.hex;
     props.updateAppComponent(clone);
   };
 
   const handleChange = (type, event) => {
-    var clone = Object.assign(props.ActionbarData, {});
+    var clone = JSON.parse(JSON.stringify(props.ActionbarData));
     let newname = event.target.value;
 
     if (type === "height") {

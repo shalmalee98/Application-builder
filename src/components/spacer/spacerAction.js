@@ -11,7 +11,7 @@ export default function SpacerAction(props) {
               color="primary"
               checked={props.ActionbarData.showGuides !== false}
               onChange={(event) => {
-                const clone = Object.assign(props.ActionbarData, {});
+                const clone = JSON.parse(JSON.stringify(props.ActionbarData));
                 clone.showGuides = event.target.checked;
                 props.updateAppComponent(clone);
               }}
