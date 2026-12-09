@@ -5,6 +5,8 @@ import { getApplicationJson } from "../../services/services";
 import { getApplicationList } from "../../services/services";
 import { notifyInfo } from "../../components/toast/notify";
 import { API_URL } from "../../config";
+import { TEMPLATES } from "../../editor/templates";
+import { listForWorkspace } from "../../editor/workspace";
 
 function initials(name) {
   const parts = String(name || "")
@@ -24,6 +26,13 @@ export default function LandingPage(props) {
   const [apps, setApps] = React.useState({});
   const [loadingApps, setLoadingApps] = React.useState(true);
   const [query, setQuery] = React.useState("");
+  const [templateId, setTemplateId] = React.useState("blank");
+  const namespace = props.namespace || "guest";
+  const workspaceLabel = props.workspaceName || "Guest";
+
+  const workspaceView = React.useMemo(() => {
+    return listForWorkspace(apps, namespace);
+  }, [apps, namespace]);
 
   const refreshApps = React.useCallback(() => {
     setLoadingApps(true);
@@ -43,10 +52,15 @@ export default function LandingPage(props) {
   }, [refreshApps]);
 
   const appEntries = React.useMemo(() => {
-    return Object.keys(apps)
-      .map((name) => ({ name, updatedAt: apps[name] }))
+    const viewApps = workspaceView.apps || {};
+    return Object.keys(viewApps)
+      .map((name) => ({
+        name: name,
+        updatedAt: viewApps[name],
+        storageName: workspaceView.storageNames[name] || name,
+      }))
       .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  }, [apps]);
+  }, [workspaceView]);
 
   const filteredApps = React.useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -74,51 +88,44 @@ export default function LandingPage(props) {
       return;
     }
     props.setAppName(name);
-    if (apps && Object.prototype.hasOwnProperty.call(apps, name)) {
+    const viewApps = workspaceView.apps || {};
+    if (viewApps && Object.prototype.hasOwnProperty.call(viewApps, name)) {
       notifyInfo("This application already exists — opening it instead");
       handleListItemClick(name);
       return;
     }
     if (typeof props.onCreateNew === "function") {
-      props.onCreateNew(name);
+      props.onCreateNew(name, templateId);
       return;
     }
     props.openApplication();
   };
 
-  const handleListItemClick = (appName) => {
-    props.setAppName(appName);
-    getApplicationJson(appName).then((form) => {
+  const handleListItemClick = (displayName) => {
+    const storageName =
+      workspaceView.storageNames[displayName] || displayName;
+    props.setAppName(displayName);
+    getApplicationJson(storageName).then((form) => {
       if (!form) {
         return;
       }
-      let bg = "";
-      let style = form.style || {};
-      props.setComponentID(form.componentID);
-      props.setAppComponent(form.components || []);
-      Object.keys(style).forEach((key) => {
-        if (key === "background-color") {
-          bg = style[key];
-        }
-      });
-      let data = {
-        width: form.width,
-        height: form.height,
-        style: form.style,
-        components: form.components,
-      };
-      let formdata = {
-        id: "form_1",
-        type: "Form",
-        label: "Form",
-        colour: bg,
-        width: form.width,
-        height: form.height,
-      };
-      props.setFormdata(formdata);
-      props.setJsonForm(data);
+      if (typeof props.onOpenSaved === "function") {
+        props.onOpenSaved(displayName, storageName, form);
+        return;
+      }
       props.openApplication();
     });
+  };
+
+  const handleSignIn = (event) => {
+    event.preventDefault();
+    const nameField = document.getElementById("workspace-name");
+    const keyField = document.getElementById("workspace-key");
+    const name = String((nameField && nameField.value) || "").trim();
+    const key = String((keyField && keyField.value) || "").trim();
+    if (typeof props.onSignIn === "function") {
+      props.onSignIn(name, key);
+    }
   };
 
   return (
@@ -178,6 +185,27 @@ export default function LandingPage(props) {
               onChange={handleAppname}
             />
 
+            <p className="mt-4 text-xs font-medium uppercase tracking-wide text-ink-500">
+              Template
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {TEMPLATES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={
+                    "rounded-lg border px-3 py-1.5 text-sm font-medium transition " +
+                    (templateId === item.id
+                      ? "border-tide-500 bg-tide-50 text-tide-800"
+                      : "border-ink-200 bg-white text-ink-700 hover:border-tide-300")
+                  }
+                  onClick={() => setTemplateId(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
             <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <button
                 type="submit"
@@ -203,6 +231,46 @@ export default function LandingPage(props) {
           className="animate-fade-up flex min-h-[22rem] flex-col rounded-2xl border border-ink-200/80 bg-white/85 p-4 shadow-panel backdrop-blur sm:p-5"
           style={{ animationDelay: "160ms" }}
         >
+          <div className="mb-4 rounded-xl border border-ink-200/80 bg-ink-50/60 p-3">
+            <p className="ab-kicker">Workspace</p>
+            <p className="mt-1 text-sm font-semibold text-ink-900">{workspaceLabel}</p>
+            <p className="mt-1 text-xs text-ink-500">
+              Projects are namespaced on the server. Use the same access key on any
+              browser to see your apps.
+            </p>
+            <form className="mt-3 space-y-2" onSubmit={handleSignIn}>
+              <input
+                id="workspace-name"
+                className="ab-field !py-2"
+                placeholder="Workspace name"
+                autoComplete="username"
+              />
+              <input
+                id="workspace-key"
+                type="password"
+                className="ab-field !py-2"
+                placeholder="Access key"
+                autoComplete="current-password"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className="ab-btn-primary !px-3 !py-2 text-sm">
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="ab-btn-ghost !px-3 !py-2 text-sm"
+                  onClick={() => {
+                    if (typeof props.onGuest === "function") {
+                      props.onGuest();
+                    }
+                  }}
+                >
+                  Guest
+                </button>
+              </div>
+            </form>
+          </div>
+
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <p className="ab-kicker">Library</p>
