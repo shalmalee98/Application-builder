@@ -74,12 +74,10 @@ export default function checkboxAction(props) {
     var clone = JSON.parse(JSON.stringify(props.ActionbarData));
 
     let arr1 = clone.script.filter((d) => {
-      if (d.event === eventtype && d.option.length === optionNo.length) {
-        if (JSON.stringify(d.option) === JSON.stringify(optionNo)) {
-          return d;
-        }
-        return null;
+      if (!d || d.event !== eventtype || !d.option || d.option.length !== optionNo.length) {
+        return false;
       }
+      return JSON.stringify(d.option) === JSON.stringify(optionNo);
     });
     var newcode = returncode(currentCode);
     if (arr1.length === 0) {
@@ -155,12 +153,10 @@ export default function checkboxAction(props) {
   const selectOptions = () => {
     var newname = props.ActionbarData.actionOptions;
     let arr1 = clone.script.filter((d) => {
-      if (d.event === eventtype && d.option.length === newname.length) {
-        if (JSON.stringify(d.option) === JSON.stringify(newname)) {
-          return d;
-        }
+      if (!d || d.event !== eventtype || !d.option || d.option.length !== newname.length) {
+        return false;
       }
-      return null;
+      return JSON.stringify(d.option) === JSON.stringify(newname);
     });
 
     if (arr1.length === 0) {
