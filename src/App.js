@@ -864,6 +864,7 @@ export default class AppBuilder extends React.Component {
         saved={this.state.saved}
         setSaved={this.setSaved}
         previewName={this.state.storageName || this.state.appName}
+        editorKind={this.state.editorKind}
         onExport={this.exportSite}
         onShare={this.sharePreview}
         onBack={() => this.setOpen(false)}
