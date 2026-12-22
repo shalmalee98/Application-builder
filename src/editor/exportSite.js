@@ -189,6 +189,122 @@ export function renderComponentHtml(component) {
       'object-fit:contain;">'
     );
   }
+  if (type === "Radiogroup" || type === "Checkbox") {
+    const inputType = type === "Checkbox" ? "checkbox" : "radio";
+    const names = component.names || [];
+    const choices = names
+      .map((name, index) => {
+        const id = escapeHtml((component.id || "choice") + "-" + index);
+        return (
+          '<label style="display:flex;gap:6px;align-items:center;margin:4px 0;">' +
+          '<input type="' +
+          inputType +
+          '" name="' +
+          escapeHtml(component.id || "choice") +
+          '" id="' +
+          id +
+          '" value="' +
+          escapeHtml(name) +
+          '"><span>' +
+          escapeHtml(name) +
+          "</span></label>"
+        );
+      })
+      .join("");
+    return (
+      '<div style="' +
+      style +
+      'font:13px Sora,sans-serif;color:' +
+      escapeHtml(component.textColour || "#12181d") +
+      ';"><strong>' +
+      escapeHtml(component.title || "") +
+      "</strong>" +
+      choices +
+      "</div>"
+    );
+  }
+  if (type === "Dropdown") {
+    const options = (component.names || [])
+      .map((name) => "<option>" + escapeHtml(name) + "</option>")
+      .join("");
+    return (
+      '<select id="' +
+      escapeHtml(component.id) +
+      '" style="' +
+      style +
+      '">' +
+      options +
+      "</select>"
+    );
+  }
+  if (type === "Video") {
+    if (!component.src) {
+      return (
+        '<div style="' +
+        style +
+        'display:flex;align-items:center;justify-content:center;border:1px dashed #97b0ba;border-radius:12px;color:#4f7382;font:13px sans-serif;">Video</div>'
+      );
+    }
+    return (
+      '<video src="' +
+      escapeHtml(component.src) +
+      '" controls style="' +
+      style +
+      'object-fit:cover;background:#12181d;"></video>'
+    );
+  }
+  if (type === "Divider") {
+    return (
+      '<div style="' +
+      style +
+      'display:flex;align-items:center;"><hr style="width:100%;border:0;border-top:' +
+      (parseInt(component.thickness, 10) || 1) +
+      "px " +
+      escapeHtml(component.styleType || "solid") +
+      " " +
+      escapeHtml(component.colour || "#c4d3d9") +
+      ';margin:0;"></div>'
+    );
+  }
+  if (type === "Spacer") {
+    return '<div style="' + style + '"></div>';
+  }
+  if (
+    type === "Tablechart" ||
+    type === "Linechart" ||
+    type === "Barchart" ||
+    type === "Piechart" ||
+    type === "Geochart"
+  ) {
+    const rows = Array.isArray(component.data) ? component.data : [];
+    const table = rows
+      .map((row, index) => {
+        const tag = index === 0 ? "th" : "td";
+        const cells = (row || [])
+          .map(
+            (cell) =>
+              "<" +
+              tag +
+              ' style="border:1px solid #c4d3d9;padding:4px 8px;text-align:left;">' +
+              escapeHtml(cell) +
+              "</" +
+              tag +
+              ">"
+          )
+          .join("");
+        return "<tr>" + cells + "</tr>";
+      })
+      .join("");
+    return (
+      '<div style="' +
+      style +
+      'overflow:auto;background:#fff;font:12px Sora,sans-serif;"><strong>' +
+      escapeHtml(component.titlename || type) +
+      '</strong><table style="border-collapse:collapse;margin-top:6px;width:100%;">' +
+      table +
+      "</table></div>"
+    );
+  }
   return (
     '<div style="' +
     style +
@@ -271,7 +387,8 @@ export function zipStore(files) {
     u32(local, 22, data.length);
     u16(local, 26, nameBytes.length);
     const localBytes = new Uint8Array(local.buffer);
-    parts.push(localBytes, nameBytes, data);
+    localBytes.set(nameBytes, 30);
+    parts.push(localBytes, data);
     const centralView = new DataView(new ArrayBuffer(46 + nameBytes.length));
     u32(centralView, 0, 0x02014b50);
     u16(centralView, 4, 20);
@@ -281,8 +398,10 @@ export function zipStore(files) {
     u32(centralView, 24, data.length);
     u16(centralView, 28, nameBytes.length);
     u32(centralView, 42, offset);
-    central.push(new Uint8Array(centralView.buffer), nameBytes);
-    offset += localBytes.length + nameBytes.length + data.length;
+    const centralBytes = new Uint8Array(centralView.buffer);
+    centralBytes.set(nameBytes, 46);
+    central.push(centralBytes);
+    offset += localBytes.length + data.length;
   });
   const centralSize = central.reduce((sum, part) => sum + part.length, 0);
   const end = new DataView(new ArrayBuffer(22));
