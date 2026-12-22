@@ -373,6 +373,15 @@ export default class AppBuilder extends React.Component {
     this.setState((prev) => {
       const nextId = (prev.componentID || 0) + 1;
       const component = Object.assign({}, data, { id: "comp_" + nextId });
+      const names = component.names || [];
+      const optionIds = names.map((_, index) => component.id + "-Option" + (index + 1));
+      if (component.type === "Checkbox") {
+        component.checkboxID = optionIds;
+      } else if (component.type === "Radiogroup") {
+        component.radiobuttonID = optionIds;
+      } else if (component.type === "Dropdown") {
+        component.dropdownID = optionIds;
+      }
       return withHistory(prev, {
         componentID: nextId,
         appComponent: (prev.appComponent || []).concat([component]),

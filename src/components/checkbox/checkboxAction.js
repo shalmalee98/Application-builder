@@ -45,7 +45,7 @@ export default function checkboxAction(props) {
         "var checkbox" +
         k +
         '= document.getElementById("' +
-        clone.checkboxID[k] +
+        ((clone.checkboxID && clone.checkboxID[k]) || clone.id + "-Option" + (k + 1)) +
         '");';
     }
     func = func + "if ( true ";
@@ -182,7 +182,7 @@ export default function checkboxAction(props) {
       return (
         <div key={"listitem" + props.ActionbarData.checkboxID[i]}>
           <ListItem>
-            {name} : {props.ActionbarData.checkboxID[i]}
+            {name} : {(props.ActionbarData.checkboxID && props.ActionbarData.checkboxID[i]) || props.ActionbarData.id + "-Option" + (i + 1)}
           </ListItem>
         </div>
       );
