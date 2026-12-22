@@ -21,6 +21,8 @@ import {
   clone,
 } from "./editor/document";
 import { buildTemplate } from "./editor/templates";
+import { exportSurveyZip, renderSurveyHtml, surveyFromSaved } from "./editor/survey";
+import FormBuilder from "./container/form-builder/form-builder";
 import { buildPreviewDocument, exportProjectZip } from "./editor/exportSite";
 import { previewActionScript } from "./editor/interactions";
 import {
@@ -62,6 +64,8 @@ export default class AppBuilder extends React.Component {
       historyAt: 0,
       storageName: "",
       workspace: loadWorkspace() || guestWorkspace(),
+      editorKind: "canvas",
+      survey: null,
     };
 
     this.setJsonForm = this.setJsonForm.bind(this);
@@ -370,6 +374,7 @@ export default class AppBuilder extends React.Component {
     const storageName =
       this.state.storageName ||
       toStorageName(workspace.namespace, this.state.appName);
+    const isSurvey = this.state.editorKind === "forms" && this.state.survey;
     const form = {
       name: this.state.appName,
       storageName: storageName,
@@ -383,9 +388,12 @@ export default class AppBuilder extends React.Component {
       components: this.state.appComponent,
       pages: pages,
       activePageId: this.state.activePageId,
+      editorKind: isSurvey ? "forms" : "canvas",
+      survey: isSurvey ? this.state.survey : null,
     };
-    const html =
-      pages.length > 1
+    const html = isSurvey
+      ? renderSurveyHtml(this.state.survey)
+      : pages.length > 1
         ? buildPreviewDocument(pages, this.state.formdata, this.state.activePageId)
         : this.getFormHTMLData(
             this.state.formdata.width,
@@ -394,31 +402,83 @@ export default class AppBuilder extends React.Component {
     return { pages: pages, storageName: storageName, form: form, html: html };
   };
 
+  surveyStamp = (state) => {
+    if (!state || state.editorKind !== "forms") {
+      return null;
+    }
+    return JSON.stringify(state.survey || null);
+  };
+
+  saveDocument = (app, stamp) => {
+    const generation = (this.saveGeneration || 0) + 1;
+    this.saveGeneration = generation;
+    this.saveInFlight = (this.saveInFlight || 0) + 1;
+    return save_file(app).then((result) => {
+      this.saveInFlight -= 1;
+      if (result == null) {
+        return null;
+      }
+      const newerSaveIsRunning = generation !== this.saveGeneration;
+      const editedSinceSend =
+        stamp != null && stamp !== this.surveyStamp(this.state);
+      if (newerSaveIsRunning) {
+        if (this.saveInFlight === 0) {
+          this.saveApp();
+        } else {
+          this.resaveAfterLatest = true;
+        }
+        return result;
+      }
+      if (editedSinceSend || this.resaveAfterLatest) {
+        this.resaveAfterLatest = false;
+        this.saveApp();
+        return result;
+      }
+      this.setSaved(true);
+      return result;
+    });
+  };
+
   saveApp = () => {
-    const payload = this.projectPayload();
+    let payload;
+    try {
+      payload = this.projectPayload();
+    } catch (error) {
+      notifyError((error && error.message) || "Could not prepare the form to save");
+      return;
+    }
+    const stamp = this.surveyStamp(this.state);
     this.setState({
       jsonForm: payload.form,
       pages: payload.pages,
       storageName: payload.storageName,
     });
-    save_file({
-      name: payload.storageName,
-      path: PROJECTS_PATH,
-      Pages: [
-        { type: "Json", content: payload.form },
-        { type: "HTML", content: payload.html },
-      ],
-    }).then((result) => {
-      if (result != null) {
-        this.setSaved(true);
-      }
-    });
+    this.saveDocument(
+      {
+        name: payload.storageName,
+        path: PROJECTS_PATH,
+        Pages: [
+          { type: "Json", content: payload.form },
+          { type: "HTML", content: payload.html },
+        ],
+      },
+      stamp
+    );
   };
 
   exportSite = () => {
+    if (this.state.editorKind === "forms" && this.state.survey) {
+      exportSurveyZip(this.state.appName, this.state.survey);
+      notifyInfo("Downloaded " + (this.state.appName || "form") + ".zip");
+      return;
+    }
     const pages = syncPages(this.state);
     exportProjectZip(this.state.appName, pages, this.state.formdata);
     notifyInfo("Downloaded " + (this.state.appName || "application") + ".zip");
+  };
+
+  updateSurvey = (survey) => {
+    this.setState({ survey: survey, saved: false });
   };
 
   sharePreview = () => {
@@ -464,14 +524,16 @@ export default class AppBuilder extends React.Component {
           storageName: storageName || displayName,
           open: true,
           saved: true,
-          openSideNav: true,
-          openActionBar: true,
           jsonForm: form || {},
           ActionbarData: doc.formdata,
           componentBorder: null,
           historyKey: "",
           historyAt: 0,
           clipboard: null,
+          editorKind: form && form.editorKind === "forms" ? "forms" : "canvas",
+          survey: surveyFromSaved(form),
+          openSideNav: !(form && form.editorKind === "forms"),
+          openActionBar: !(form && form.editorKind === "forms"),
         },
         doc
       )
@@ -485,7 +547,7 @@ export default class AppBuilder extends React.Component {
     if (!name) {
       return;
     }
-    const built = buildTemplate(templateId || "blank");
+    const built = buildTemplate(templateId || "blank", name);
     const workspace = this.state.workspace || guestWorkspace();
     const storageName = toStorageName(workspace.namespace, name);
     const form = {
@@ -501,14 +563,14 @@ export default class AppBuilder extends React.Component {
       components: built.appComponent,
       pages: built.pages,
       activePageId: built.activePageId,
+      editorKind: built.editorKind === "forms" ? "forms" : "canvas",
+      survey: built.survey || null,
     };
     this.setState({
       appName: name,
       storageName: storageName,
       open: true,
       saved: false,
-      openSideNav: true,
-      openActionBar: true,
       appComponent: built.appComponent,
       componentID: built.componentID,
       jsonForm: form,
@@ -522,29 +584,35 @@ export default class AppBuilder extends React.Component {
       historyKey: "",
       historyAt: 0,
       clipboard: null,
+      editorKind: built.editorKind === "forms" ? "forms" : "canvas",
+      survey: built.survey || null,
+      openSideNav: built.editorKind !== "forms",
+      openActionBar: built.editorKind !== "forms",
     });
     notifyInfo(
       "Opening " +
         name +
         ". If the hosted API is waking up, Save may take a minute."
     );
-    const html = buildPreviewDocument(
-      built.pages,
-      built.formdata,
-      built.activePageId
+    const html =
+      built.editorKind === "forms"
+        ? renderSurveyHtml(built.survey)
+        : buildPreviewDocument(
+            built.pages,
+            built.formdata,
+            built.activePageId
+          );
+    this.saveDocument(
+      {
+        name: storageName,
+        path: PROJECTS_PATH,
+        Pages: [
+          { type: "Json", content: form },
+          { type: "HTML", content: html },
+        ],
+      },
+      built.editorKind === "forms" ? JSON.stringify(built.survey || null) : null
     );
-    save_file({
-      name: storageName,
-      path: PROJECTS_PATH,
-      Pages: [
-        { type: "Json", content: form },
-        { type: "HTML", content: html },
-      ],
-    }).then((result) => {
-      if (result != null) {
-        this.setSaved(true);
-      }
-    });
   };
 
   eventScriptCode = (code) => {
@@ -640,7 +708,8 @@ export default class AppBuilder extends React.Component {
     const style = this.getStyleOFApplication();
     console.log(headerScript);
     // const formHtml = this.appContainer.current.innerHTML;
-    const formHtml = document.getElementById("form-content").innerHTML;
+    const formNode = document.getElementById("form-content");
+    const formHtml = formNode ? formNode.innerHTML : "";
     return `<!DOCTYPE html>
             <html>
               <head> 
@@ -776,6 +845,11 @@ export default class AppBuilder extends React.Component {
   };
 
   renderBody = () => {
+    if (this.state.open && this.state.editorKind === "forms") {
+      return (
+        <FormBuilder survey={this.state.survey} onChange={this.updateSurvey} />
+      );
+    }
     if (this.state.open) {
       return (
         <React.Fragment>
@@ -784,9 +858,8 @@ export default class AppBuilder extends React.Component {
           {this.renderActionBar()}
         </React.Fragment>
       );
-    } else {
-      return this.renderLandingPage();
     }
+    return this.renderLandingPage();
   };
 
   render() {
