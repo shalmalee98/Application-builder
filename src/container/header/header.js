@@ -1,19 +1,14 @@
 import React from "react";
-import SaveAltIcon from "@material-ui/icons/SaveAlt";
+import GetAppIcon from "@material-ui/icons/GetApp";
+import ShareIcon from "@material-ui/icons/Share";
 import PlayCircleOutlineIcon from "@material-ui/icons/PlayCircleOutline";
 import SaveIcon from "@material-ui/icons/Save";
 import ArrowBackIcon from "@material-ui/icons/ArrowBack";
 import "./header.css";
-import { PROJECTS_PATH } from "../../services/services";
 import { previewAppUrl } from "../../config";
-import { notifyInfo } from "../../components/toast/notify";
 
 export default function Header(props) {
-  const path = previewAppUrl(props.appName);
-
-  const clickDownload = () => {
-    notifyInfo("Saved project path: " + PROJECTS_PATH + props.appName);
-  };
+  const path = previewAppUrl(props.previewName || props.appName);
 
   return (
     <header className={`ab-header ${props.open ? "ab-header-workspace" : ""}`}>
@@ -55,7 +50,7 @@ export default function Header(props) {
                   </span>
                 </div>
                 <p className="truncate text-xs text-ink-300">
-                  Visual editor · Application Builder
+                  {props.editorKind === "forms" ? "Form builder" : "Visual editor"} · Application Builder
                 </p>
               </>
             ) : (
@@ -103,12 +98,21 @@ export default function Header(props) {
             <button
               type="button"
               className="ab-header-action"
-              onClick={clickDownload}
-              disabled={props.startbuttons}
-              title="Show save path"
+              onClick={props.onExport}
+              title="Export zip"
             >
-              <SaveAltIcon fontSize="small" />
-              <span className="hidden md:inline">Path</span>
+              <GetAppIcon fontSize="small" />
+              <span className="hidden md:inline">Export</span>
+            </button>
+            <button
+              type="button"
+              className="ab-header-action"
+              onClick={props.onShare}
+              disabled={props.startbuttons}
+              title="Copy preview link"
+            >
+              <ShareIcon fontSize="small" />
+              <span className="hidden md:inline">Share</span>
             </button>
           </div>
         )}

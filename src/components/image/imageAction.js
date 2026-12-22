@@ -132,7 +132,7 @@ export default function ImageAction(props) {
         <DialogTitle id="form-dialog-title">Select Image</DialogTitle>
 
         <DialogContent>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={download}
             height={200}
@@ -141,7 +141,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={download1}
             height={200}
@@ -150,7 +150,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={download2}
             height={200}
@@ -159,7 +159,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={download3}
             height={200}
@@ -168,7 +168,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image2}
             height={200}
@@ -178,7 +178,7 @@ export default function ImageAction(props) {
             }}
           ></img>
           {"  "}
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image3}
             height={200}
@@ -187,7 +187,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image1}
             height={200}
@@ -197,7 +197,7 @@ export default function ImageAction(props) {
             }}
           ></img>
           {"  "}
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image4}
             height={200}
@@ -206,7 +206,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image5}
             height={200}
@@ -215,7 +215,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image7}
             height={200}
@@ -224,7 +224,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>{" "}
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image8}
             height={200}
@@ -233,7 +233,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image9}
             height={200}
@@ -242,7 +242,7 @@ export default function ImageAction(props) {
               handleImageSelect(event);
             }}
           ></img>{" "}
-          <img
+          <img alt="Choose this sample"
             className="img2"
             src={image10}
             height={200}

@@ -21,6 +21,14 @@ import TextAreaAction from "../../components/textArea/textAreaAction";
 import TableChartAction from "../../components/charts/table/tableAction";
 import ImageAction from "../../components/image/imageAction";
 import DropdownAction from "../../components/dropdown/dropdownAction";
+import HeadingAction from "../../components/heading/headingAction";
+import DateFieldAction from "../../components/dateField/dateFieldAction";
+import NumberFieldAction from "../../components/numberField/numberFieldAction";
+import VideoAction from "../../components/video/videoAction";
+import CardAction from "../../components/card/cardAction";
+import DividerAction from "../../components/divider/dividerAction";
+import SpacerAction from "../../components/spacer/spacerAction";
+import ProgressAction from "../../components/progress/progressAction";
 
 export default class ActionBar extends React.Component {
   render() {
@@ -199,6 +207,28 @@ export default class ActionBar extends React.Component {
         editor = <ImageAction {...common} />;
       } else if (type === "Dropdown") {
         editor = <DropdownAction {...common} />;
+      } else if (type === "Heading") {
+        editor = <HeadingAction {...common} />;
+      } else if (type === "Date Field") {
+        editor = <DateFieldAction {...common} />;
+      } else if (type === "Number Field") {
+        editor = <NumberFieldAction {...common} />;
+      } else if (type === "Video") {
+        editor = <VideoAction {...common} />;
+      } else if (type === "Card") {
+        editor = <CardAction {...common} />;
+      } else if (type === "Divider") {
+        editor = <DividerAction {...common} />;
+      } else if (type === "Spacer") {
+        editor = <SpacerAction {...common} />;
+      } else if (type === "Progress") {
+        editor = <ProgressAction {...common} />;
+      } else if (type) {
+        editor = (
+          <p className="px-4 text-sm text-ink-600">
+            This {type} is on the canvas. Use the layout fields below to move it.
+          </p>
+        );
       }
 
       return (

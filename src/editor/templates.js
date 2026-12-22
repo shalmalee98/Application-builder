@@ -2,11 +2,10 @@ import { defaultprops as headingProps } from "../components/heading/heading";
 import { defaultprops as buttonProps } from "../components/button/button";
 import { defaultprops as textboxProps } from "../components/textbox/textbox";
 import { defaultprops as cardProps } from "../components/card/card";
-import { defaultprops as dateProps } from "../components/dateField/dateField";
-import { defaultprops as numberProps } from "../components/numberField/numberField";
 import { defaultprops as progressProps } from "../components/progress/progress";
 import { defaultprops as labelProps } from "../components/label/label";
 import { blankFormdata } from "./document";
+import { starterSurvey } from "./survey";
 
 export const TEMPLATES = [
   { id: "blank", label: "Blank" },
@@ -38,29 +37,17 @@ function assignIds(components) {
   });
 }
 
-export function buildTemplate(templateId) {
+export function buildTemplate(templateId, title) {
   const formdata = blankFormdata();
   if (templateId === "form") {
-    formdata.height = 640;
-    const components = assignIds([
-      place(headingProps, 32, 24, 420, 56, { text: "Request form", level: "h1" }),
-      place(labelProps, 32, 96, 360, 40, { inputText: "Tell us what you need." }),
-      place(textboxProps, 32, 150, 320, 56, { inputText: "Your name" }),
-      place(dateProps, 32, 230, 240, 64, { fieldLabel: "Needed by" }),
-      place(numberProps, 32, 320, 200, 64, { fieldLabel: "Quantity", value: 1 }),
-      place(buttonProps, 32, 420, 160, 44, {
-        label: "Submit",
-        backgroundColour: "#187f71",
-        textColour: "#ffffff",
-        action: { type: "submit", url: "" },
-      }),
-    ]);
     return {
+      editorKind: "forms",
+      survey: starterSurvey(title || "Untitled form"),
       formdata: formdata,
-      componentID: components.length,
-      pages: [{ id: "page_1", name: "Form", components: components }],
+      componentID: 0,
+      pages: [{ id: "page_1", name: "Form", components: [] }],
       activePageId: "page_1",
-      appComponent: components,
+      appComponent: [],
     };
   }
 

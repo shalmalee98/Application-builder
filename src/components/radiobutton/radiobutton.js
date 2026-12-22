@@ -1,77 +1,59 @@
 import React from "react";
-import { makeStyles } from "@material-ui/core/styles";
 
 export function defaultprops() {
-  const data = {
+  return {
     type: "Radiogroup",
     label: "Radio Group",
     radiobuttonID: [],
     number: 2,
     title: "Title",
     names: ["Option1", "Option2"],
-    font: "Arial",
-    fontSize: 15,
-    textColour: "Black",
-
+    font: "Sora, sans-serif",
+    fontSize: 14,
+    textColour: "#2a363d",
     script: [],
-
     Rndprops: {
-      x: 0,
-      y: 0,
-      width: "auto",
-      height: "auto",
+      x: 24,
+      y: 24,
+      width: 220,
+      height: 96,
     },
   };
-
-  return data;
 }
 
 export default function RadioButtons(props) {
-  const useStyles = makeStyles((theme) => ({
-    radiobuttonLabel: {
-      fontFamily: props.data.font,
-      fontSize: parseInt(props.data.fontSize),
-      color: props.data.textColour,
-    },
-  }));
-  const classes = useStyles();
-
-  const looping = () => {
-    let count = -1;
-    let temp = [];
-
-    for (let j = 1; j <= props.data.number; j++) {
-      temp.push(props.data.id + "-Option" + j);
-    }
-    props.data.radiobuttonID = temp;
-    var namesList = props.data.names.map(function (name) {
-      count = count + 1;
-      return (
-        <div key={"div" + props.data.radiobuttonID[count]}>
-          <input
-            type="radio"
-            id={props.data.radiobuttonID[count]}
-            name={props.data.id}
-            value={name}
-          ></input>
-          <label
-            htmlFor={props.data.radiobuttonID[count]}
-            className={classes.radiobuttonLabel}
-          >
-            {name}
-          </label>
-        </div>
-      );
-    });
-
-    return <div>{namesList}</div>;
-  };
-
+  const names = props.data.names || [];
+  const fontSize = parseInt(props.data.fontSize, 10) || 14;
   return (
-    <div style={{ width: "100%", height: "100%" }}>
-      <label className={classes.radiobuttonLabel}>{props.data.title}</label>
-
-      <form id={props.data.id}>{looping()}</form>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        fontFamily: props.data.font || "Sora, sans-serif",
+        color: props.data.textColour || "#2a363d",
+        fontSize: fontSize,
+      }}
+    >
+      <div style={{ fontWeight: 600, marginBottom: 6 }}>{props.data.title}</div>
+      {names.map((name, index) => {
+        const optionId = (props.data.id || "radio") + "-Option" + (index + 1);
+        return (
+          <label
+            key={optionId}
+            htmlFor={optionId}
+            style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0" }}
+          >
+            <input
+              type="radio"
+              id={optionId}
+              name={props.data.id}
+              value={name}
+            />
+            <span>{name}</span>
+          </label>
+        );
+      })}
     </div>
   );
 }

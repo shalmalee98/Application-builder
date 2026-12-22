@@ -8,11 +8,11 @@ export function defaultprops() {
     type: "Multiline Input Box",
     label: "Text Area",
     inputText: "Enter your text here",
-    backgroundColour: "Default",
-    textColour: "Black",
-    fontSize: 15,
-    font: "Arial",
-    alignment: "Center",
+    backgroundColour: "#ffffff",
+    textColour: "#2a363d",
+    fontSize: 14,
+    font: "Sora, sans-serif",
+    alignment: "left",
 
     rowsmin: 3,
     rowsmax: 10,
@@ -20,8 +20,8 @@ export function defaultprops() {
     Rndprops: {
       x: 0,
       y: 0,
-      width: "auto",
-      height: "auto",
+      width: 240,
+      height: 96,
     },
   };
 

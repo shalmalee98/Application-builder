@@ -134,7 +134,7 @@ export default function RadiobuttonAction(props) {
       return (
         <div key={"listitem" + props.ActionbarData.radiobuttonID[i]}>
           <ListItem>
-            {name} : {props.ActionbarData.radiobuttonID[i]}
+            {name} : {(props.ActionbarData.radiobuttonID && props.ActionbarData.radiobuttonID[i]) || props.ActionbarData.id + "-Option" + (i + 1)}
           </ListItem>
         </div>
       );
