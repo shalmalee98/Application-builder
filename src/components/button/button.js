@@ -4,10 +4,10 @@ export function defaultprops() {
   const data = {
     type: "Button",
     label: "Button",
-    backgroundColour: "Default",
-    textColour: "Black",
-    fontSize: 15,
-    font: "Arial",
+    backgroundColour: "#187f71",
+    textColour: "#ffffff",
+    fontSize: 14,
+    font: "Sora, sans-serif",
     script: [],
     Rndprops: {
       x: 0,
@@ -38,10 +38,21 @@ export default class Button extends React.Component {
         style={{
           width: "100%",
           height: "100%",
-          background: this.props.data.backgroundColour,
-          color: this.props.data.textColour,
-          fontSize: parseInt(this.props.data.fontSize),
-          fontFamily: this.props.data.font,
+          background:
+            this.props.data.backgroundColour === "Default"
+              ? "#187f71"
+              : this.props.data.backgroundColour,
+          color:
+            this.props.data.backgroundColour === "Default" &&
+            this.props.data.textColour === "Black"
+              ? "#ffffff"
+              : this.props.data.textColour,
+          fontSize: parseInt(this.props.data.fontSize, 10) || 14,
+          fontFamily: this.props.data.font || "Sora, sans-serif",
+          border: 0,
+          borderRadius: 8,
+          fontWeight: 600,
+          cursor: "pointer",
         }}
       >
         {this.props.data.label}

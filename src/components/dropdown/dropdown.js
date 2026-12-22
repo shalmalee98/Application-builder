@@ -1,100 +1,54 @@
 import React from "react";
-import { makeStyles } from "@material-ui/core/styles";
 
 export function defaultprops() {
-  const data = {
+  return {
     type: "Dropdown",
     label: "Dropdown List",
     dropdownID: [],
     number: 2,
     title: "Title",
     names: ["Option 1", "Option 2"],
-    font: "Arial",
-    fontSize: 15,
+    font: "Sora, sans-serif",
+    fontSize: 14,
     multiple: false,
-    textColour: "Black",
-    backgroundColour: "White",
+    textColour: "#2a363d",
+    backgroundColour: "#ffffff",
     defaultvalue: "None",
     script: [],
-
     Rndprops: {
-      x: 0,
-      y: 0,
+      x: 24,
+      y: 24,
       width: 250,
-      height: 50,
+      height: 44,
     },
   };
-
-  return data;
 }
 
 export default function DropDown(props) {
-  const useStyles = makeStyles((theme) => ({
-    dropdownLabel: {
-      fontFamily: props.data.font,
-      fontSize: parseInt(props.data.fontSize),
-      color: props.data.textColour,
-      backgroundColor: props.data.backgroundColour,
-    },
-  }));
-  const classes = useStyles();
-
-  const looping = () => {
-    let count = 0;
-    let temp = [];
-    for (let j = 0; j <= props.data.number; j++) {
-      temp.push(props.data.id + "-Option" + j);
-    }
-    props.data.dropdownID = temp;
-    var namesList = props.data.names.map(function (name) {
-      count = count + 1;
-      return (
-        <option
-          key={props.data.dropdownID[count]}
-          style={{
-            fontFamily: props.data.font,
-            fontSize: parseInt(props.data.fontSize),
-          }}
-          value={name}
-          id={props.data.dropdownID[count]}
-        >
+  const names = props.data.names || [];
+  return (
+    <select
+      id={props.data.id}
+      multiple={props.data.multiple === true}
+      defaultValue={props.data.multiple ? undefined : names[0]}
+      style={{
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        border: "1px solid #c4d3d9",
+        borderRadius: 8,
+        padding: "0 10px",
+        fontFamily: props.data.font || "Sora, sans-serif",
+        fontSize: parseInt(props.data.fontSize, 10) || 14,
+        color: props.data.textColour || "#2a363d",
+        background: props.data.backgroundColour || "#ffffff",
+      }}
+    >
+      {names.map((name, index) => (
+        <option key={(props.data.id || "dropdown") + "-" + index} value={name}>
           {name}
         </option>
-      );
-    });
-
-    return (
-      <React.Fragment>
-        {/* <option
-          style={{
-            fontFamily: props.data.font,
-            fontSize: parseInt(props.data.fontSize),
-          }}
-          value={props.data.defaultvalue}
-          // disabled="true"
-          selected={true}
-          id={props.data.dropdownID[0]}
-        >
-          {props.data.defaultvalue}
-        </option> */}
-        {namesList}
-      </React.Fragment>
-    );
-  };
-
-  return (
-    <form className={classes.dropdownLabel}>
-      <select
-        id={props.data.id}
-        style={{
-          width: props.data.Rndprops.width,
-          height: props.data.Rndprops.height,
-        }}
-        className={classes.dropdownLabel}
-        multiple={props.data.multiple === true ? true : false}
-      >
-        {looping()}
-      </select>
-    </form>
+      ))}
+    </select>
   );
 }

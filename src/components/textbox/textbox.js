@@ -8,11 +8,11 @@ export function defaultprops() {
     type: "Input Box",
     label: "Input Box",
     inputText: "Enter your text here",
-    backgroundColour: "Default",
-    textColour: "Black",
-    fontSize: 15,
-    font: "Arial",
-    alignment: "Center",
+    backgroundColour: "#ffffff",
+    textColour: "#2a363d",
+    fontSize: 14,
+    font: "Sora, sans-serif",
+    alignment: "left",
     inputType: "text",
 
     Rndprops: {
