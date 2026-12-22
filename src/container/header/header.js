@@ -9,7 +9,7 @@ import { previewAppUrl } from "../../config";
 import { notifyInfo } from "../../components/toast/notify";
 
 export default function Header(props) {
-  const path = previewAppUrl(props.appName);
+  const path = previewAppUrl(props.previewName || props.appName);
 
   const clickDownload = () => {
     notifyInfo("Saved project path: " + PROJECTS_PATH + props.appName);
