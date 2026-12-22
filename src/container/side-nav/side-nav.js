@@ -15,42 +15,49 @@ import LinkIcon from "@material-ui/icons/Link";
 import TableChartIcon from "@material-ui/icons/TableChart";
 import ImageIcon from "@material-ui/icons/Image";
 import ArrowDropDownCircleIcon from "@material-ui/icons/ArrowDropDownCircle";
+import TitleIcon from "@material-ui/icons/Title";
+import EventIcon from "@material-ui/icons/Event";
+import Filter1Icon from "@material-ui/icons/Filter1";
+import VideocamIcon from "@material-ui/icons/Videocam";
+import CropLandscapeIcon from "@material-ui/icons/CropLandscape";
+import RemoveIcon from "@material-ui/icons/Remove";
+import SpaceBarIcon from "@material-ui/icons/SpaceBar";
+import TrendingUpIcon from "@material-ui/icons/TrendingUp";
 import "./side-nav.css";
+import { createComponent, definitionsIn } from "../../model/components";
 
-import { defaultprops as buttonProps } from "../../components/button/button";
-import { defaultprops as textboxProps } from "../../components/textbox/textbox";
-import { defaultprops as textareaProps } from "../../components/textArea/textArea";
-import { defaultprops as linechartProps } from "../../components/charts/line-chart/line-chart";
-import { defaultprops as barchartProps } from "../../components/charts/barchart/barchart";
-import { defaultprops as piechartProps } from "../../components/charts/pie-chart/pie-chart";
-import { defaultprops as geochartProps } from "../../components/charts/geo-chart/geo-chart";
-import { defaultprops as tablechartProps } from "../../components/charts/table/table";
-import { defaultprops as radiogroupProps } from "../../components/radiobutton/radiobutton";
-import { defaultprops as labelProps } from "../../components/label/label";
-import { defaultprops as checkboxProps } from "../../components/checkbox/checkbox";
-import { defaultprops as anchortagProps } from "../../components/anchor_tag/anchor_tag";
-import { defaultprops as imageProps } from "../../components/image/image";
-import { defaultprops as dropdownProps } from "../../components/dropdown/dropdown";
+const ICONS = {
+  heading: TitleIcon,
+  button: Crop54RoundedIcon,
+  textbox: TextFieldsIcon,
+  numberfield: Filter1Icon,
+  datefield: EventIcon,
+  textarea: ViewHeadlineIcon,
+  label: LabelOutlinedIcon,
+  radiogroup: RadioButtonCheckedOutlinedIcon,
+  checkbox: CheckBoxIcon,
+  dropdown: ArrowDropDownCircleIcon,
+  link: LinkIcon,
+  image: ImageIcon,
+  video: VideocamIcon,
+  card: CropLandscapeIcon,
+  divider: RemoveIcon,
+  spacer: SpaceBarIcon,
+  progress: TrendingUpIcon,
+  tablechart: TableChartIcon,
+  linechart: ShowChartOutlinedIcon,
+  barchart: InsertChartOutlinedIcon,
+  piechart: PieChartIcon,
+  geochart: MapIcon,
+};
 
-const BASIC_ITEMS = [
-  { type: "button", label: "Button", Icon: Crop54RoundedIcon },
-  { type: "textbox", label: "Input", Icon: TextFieldsIcon },
-  { type: "textarea", label: "Text area", Icon: ViewHeadlineIcon },
-  { type: "label", label: "Label", Icon: LabelOutlinedIcon },
-  { type: "radiogroup", label: "Radio", Icon: RadioButtonCheckedOutlinedIcon },
-  { type: "checkbox", label: "Checkbox", Icon: CheckBoxIcon },
-  { type: "dropdown", label: "Dropdown", Icon: ArrowDropDownCircleIcon },
-  { type: "link", label: "Link", Icon: LinkIcon },
-  { type: "image", label: "Image", Icon: ImageIcon },
-];
-
-const CHART_ITEMS = [
-  { type: "tablechart", label: "Table", Icon: TableChartIcon },
-  { type: "linechart", label: "Line", Icon: ShowChartOutlinedIcon },
-  { type: "barchart", label: "Bar", Icon: InsertChartOutlinedIcon },
-  { type: "piechart", label: "Pie", Icon: PieChartIcon },
-  { type: "geochart", label: "Geo", Icon: MapIcon },
-];
+function paletteItems(category) {
+  return definitionsIn(category).map((item) => ({
+    type: item.key,
+    label: item.label,
+    Icon: ICONS[item.key] || Crop54RoundedIcon,
+  }));
+}
 
 export default function SideNav(props) {
   const handleDrawerClose = () => {
@@ -61,25 +68,9 @@ export default function SideNav(props) {
   };
 
   const handleComponentSelect = (type) => {
-    const factories = {
-      button: buttonProps,
-      textbox: textboxProps,
-      textarea: textareaProps,
-      linechart: linechartProps,
-      barchart: barchartProps,
-      piechart: piechartProps,
-      image: imageProps,
-      geochart: geochartProps,
-      radiogroup: radiogroupProps,
-      label: labelProps,
-      checkbox: checkboxProps,
-      link: anchortagProps,
-      tablechart: tablechartProps,
-      dropdown: dropdownProps,
-    };
-    const factory = factories[type];
-    if (factory) {
-      props.handleComponentClick(factory());
+    const component = createComponent(type);
+    if (component) {
+      props.handleComponentClick(component);
     }
   };
 
@@ -133,13 +124,19 @@ export default function SideNav(props) {
           {props.openSideNav ? (
             <p className="ab-palette-label">Basics</p>
           ) : null}
-          {BASIC_ITEMS.map(renderItem)}
+          {paletteItems("basics").map(renderItem)}
+        </div>
+        <div className="ab-palette-group">
+          {props.openSideNav ? (
+            <p className="ab-palette-label">Layout</p>
+          ) : null}
+          {paletteItems("layout").map(renderItem)}
         </div>
         <div className="ab-palette-group">
           {props.openSideNav ? (
             <p className="ab-palette-label">Data & charts</p>
           ) : null}
-          {CHART_ITEMS.map(renderItem)}
+          {paletteItems("data").map(renderItem)}
         </div>
       </div>
     </aside>

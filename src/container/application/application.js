@@ -15,6 +15,14 @@ import CheckBox from "../../components/checkbox/checkbox";
 import Link from "../../components/anchor_tag/anchor_tag";
 import Image from "../../components/image/image";
 import DropDown from "../../components/dropdown/dropdown";
+import Heading from "../../components/heading/heading";
+import DateField from "../../components/dateField/dateField";
+import NumberField from "../../components/numberField/numberField";
+import Video from "../../components/video/video";
+import Card from "../../components/card/card";
+import Divider from "../../components/divider/divider";
+import Spacer from "../../components/spacer/spacer";
+import Progress from "../../components/progress/progress";
 import { notifyError } from "../../components/toast/notify";
 import { runStructuredAction } from "../../editor/interactions";
 import EditorBar from "../editor-bar/editor-bar";
@@ -243,6 +251,30 @@ export default function Application(props) {
       if (component.type === "Link") {
         const comp = wrapRnD(<Link data={component} />, component);
         renderComponentList.push(comp);
+      }
+      if (component.type === "Heading") {
+        renderComponentList.push(wrapRnD(<Heading data={component} />, component));
+      }
+      if (component.type === "Date Field") {
+        renderComponentList.push(wrapRnD(<DateField data={component} />, component));
+      }
+      if (component.type === "Number Field") {
+        renderComponentList.push(wrapRnD(<NumberField data={component} />, component));
+      }
+      if (component.type === "Video") {
+        renderComponentList.push(wrapRnD(<Video data={component} />, component));
+      }
+      if (component.type === "Card") {
+        renderComponentList.push(wrapRnD(<Card data={component} />, component));
+      }
+      if (component.type === "Divider") {
+        renderComponentList.push(wrapRnD(<Divider data={component} />, component));
+      }
+      if (component.type === "Spacer") {
+        renderComponentList.push(wrapRnD(<Spacer data={component} />, component));
+      }
+      if (component.type === "Progress") {
+        renderComponentList.push(wrapRnD(<Progress data={component} />, component));
       }
     });
 
