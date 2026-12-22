@@ -219,6 +219,22 @@ export default function FormBuilder(props) {
     <div className="gf-shell">
       <div className="gf-column">
       <div className="gf-mode">
+        <button
+          type="button"
+          className="gf-text-btn"
+          disabled={!props.canUndo}
+          onClick={props.onUndo}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="gf-text-btn"
+          disabled={!props.canRedo}
+          onClick={props.onRedo}
+        >
+          Redo
+        </button>
         <button type="button" className="gf-text-btn" onClick={() => setPreview(true)}>
           Preview
         </button>

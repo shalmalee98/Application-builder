@@ -66,6 +66,9 @@ export default class AppBuilder extends React.Component {
       workspace: loadWorkspace() || guestWorkspace(),
       editorKind: "canvas",
       survey: null,
+      surveyPast: [],
+      surveyFuture: [],
+      surveyHistoryAt: 0,
     };
 
     this.setJsonForm = this.setJsonForm.bind(this);
@@ -132,10 +135,42 @@ export default class AppBuilder extends React.Component {
   };
 
   undo = () => {
+    if (this.state.editorKind === "forms") {
+      this.setState((prev) => {
+        const past = prev.surveyPast || [];
+        if (!past.length) {
+          return null;
+        }
+        return {
+          survey: past[past.length - 1],
+          surveyPast: past.slice(0, -1),
+          surveyFuture: [prev.survey].concat(prev.surveyFuture || []),
+          saved: false,
+          surveyHistoryAt: 0,
+        };
+      });
+      return;
+    }
     this.setState((prev) => this.applyHistory(undoState(prev)));
   };
 
   redo = () => {
+    if (this.state.editorKind === "forms") {
+      this.setState((prev) => {
+        const future = prev.surveyFuture || [];
+        if (!future.length) {
+          return null;
+        }
+        return {
+          survey: future[0],
+          surveyFuture: future.slice(1),
+          surveyPast: (prev.surveyPast || []).concat([prev.survey]),
+          saved: false,
+          surveyHistoryAt: 0,
+        };
+      });
+      return;
+    }
     this.setState((prev) => this.applyHistory(redoState(prev)));
   };
 
@@ -478,7 +513,20 @@ export default class AppBuilder extends React.Component {
   };
 
   updateSurvey = (survey) => {
-    this.setState({ survey: survey, saved: false });
+    const now = Date.now();
+    this.setState((prev) => {
+      const coalesce = prev.surveyHistoryAt && now - prev.surveyHistoryAt < 700;
+      const past = coalesce
+        ? prev.surveyPast || []
+        : (prev.surveyPast || []).concat([prev.survey]).slice(-40);
+      return {
+        survey: survey,
+        saved: false,
+        surveyPast: past,
+        surveyFuture: [],
+        surveyHistoryAt: now,
+      };
+    });
   };
 
   sharePreview = () => {
@@ -530,6 +578,9 @@ export default class AppBuilder extends React.Component {
           historyKey: "",
           historyAt: 0,
           clipboard: null,
+          surveyPast: [],
+          surveyFuture: [],
+          surveyHistoryAt: 0,
           editorKind: form && form.editorKind === "forms" ? "forms" : "canvas",
           survey: surveyFromSaved(form),
           openSideNav: !(form && form.editorKind === "forms"),
@@ -584,6 +635,9 @@ export default class AppBuilder extends React.Component {
       historyKey: "",
       historyAt: 0,
       clipboard: null,
+      surveyPast: [],
+      surveyFuture: [],
+      surveyHistoryAt: 0,
       editorKind: built.editorKind === "forms" ? "forms" : "canvas",
       survey: built.survey || null,
       openSideNav: built.editorKind !== "forms",
@@ -847,7 +901,14 @@ export default class AppBuilder extends React.Component {
   renderBody = () => {
     if (this.state.open && this.state.editorKind === "forms") {
       return (
-        <FormBuilder survey={this.state.survey} onChange={this.updateSurvey} />
+        <FormBuilder
+          survey={this.state.survey}
+          onChange={this.updateSurvey}
+          canUndo={(this.state.surveyPast || []).length > 0}
+          canRedo={(this.state.surveyFuture || []).length > 0}
+          onUndo={this.undo}
+          onRedo={this.redo}
+        />
       );
     }
     if (this.state.open) {
