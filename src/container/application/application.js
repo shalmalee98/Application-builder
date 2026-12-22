@@ -62,6 +62,11 @@ function runComponentScripts(data, eventName, domEvent) {
 
 const GRID_SIZE = 20;
 
+function finiteBox(value, fallback) {
+  const number = parseFloat(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
 function snapValue(value, enabled) {
   const number = parseFloat(value);
   if (!enabled || Number.isNaN(number)) {
@@ -92,8 +97,14 @@ export default function Application(props) {
     return (
       <Rnd
         key={data.id}
-        size={{ width: data.Rndprops.width, height: data.Rndprops.height }}
-        position={{ x: data.Rndprops.x, y: data.Rndprops.y }}
+        size={{
+          width: finiteBox(data.Rndprops.width, 180),
+          height: finiteBox(data.Rndprops.height, 48),
+        }}
+        position={{
+          x: finiteBox(data.Rndprops.x, 0),
+          y: finiteBox(data.Rndprops.y, 0),
+        }}
         bounds="parent"
         dragGrid={snapToGrid ? [GRID_SIZE, GRID_SIZE] : [1, 1]}
         resizeGrid={snapToGrid ? [GRID_SIZE, GRID_SIZE] : [1, 1]}
